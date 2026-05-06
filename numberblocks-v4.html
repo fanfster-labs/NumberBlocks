@@ -1,0 +1,1246 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>Number Blocks · +, −, ×, ÷</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Noto+Sans+Arabic:wght@500;700&family=Noto+Sans+Devanagari:wght@500;700&family=Noto+Sans+SC:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ones-1:#FF5C7A; --ones-2:#FF9A3D; --ones-3:#FFD23F; --ones-4:#5DD86F; --ones-5:#4DC7FF;
+    --ones-6:#B07BFF; --ones-7:#FF6FB5; --ones-8:#2DD4BF; --ones-9:#5C7CFA;
+    --tens-light:#8B7DFF; --tens-dark:#6E5CE8;
+    --hundreds-light:#FF8BA7; --hundreds-dark:#E63E62;
+    --thousand-1:#FFD23F; --thousand-2:#FF9A3D;
+    --ink:#1F2A44;
+    --target-glow:#FFD23F;
+    --shadow-block: drop-shadow(0 6px 0 rgba(0,0,0,.10)) drop-shadow(0 14px 18px rgba(35,60,100,.20));
+    --shadow-block-lift: drop-shadow(0 9px 0 rgba(0,0,0,.13)) drop-shadow(0 22px 28px rgba(35,60,100,.30));
+  }
+  body[data-mode="add"]      { --target-glow:#FFD23F; }
+  body[data-mode="subtract"] { --target-glow:#FF5C7A; }
+  body[data-mode="multiply"] { --target-glow:#B07BFF; }
+  body[data-mode="divide"]   { --target-glow:#4DC7FF; }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin:0; padding:0; height:100%; overflow:hidden; }
+  body {
+    font-family:'Fredoka','Noto Sans Arabic','Noto Sans Devanagari','Noto Sans SC',system-ui,sans-serif;
+    color:var(--ink); user-select:none; -webkit-user-select:none;
+    background:
+      radial-gradient(1200px 600px at 20% -10%, #E8DBFF, transparent 60%),
+      radial-gradient(900px 500px at 110% 0%, #FFEFD5, transparent 50%),
+      linear-gradient(180deg,#DDF1FF 0%,#C4E8FF 60%,#A9DBFF 100%);
+  }
+  body::before {
+    content:''; position:fixed; inset:0; pointer-events:none; opacity:.8;
+    background-image:
+      radial-gradient(50px 22px at 12% 16%,#fff 99%,transparent 100%),
+      radial-gradient(70px 28px at 16% 22%,#fff 99%,transparent 100%),
+      radial-gradient(60px 24px at 82% 10%,#fff 99%,transparent 100%),
+      radial-gradient(80px 30px at 78% 16%,#fff 99%,transparent 100%);
+    animation: drift 30s ease-in-out infinite alternate;
+  }
+  @keyframes drift { from { transform:translateX(0); } to { transform:translateX(20px); } }
+
+  .app { position:relative; width:100%; height:100%; display:flex; flex-direction:column; }
+
+  /* ─── Header ─── */
+  header {
+    position:relative; z-index:5;
+    display:flex; align-items:center; justify-content:space-between;
+    padding:10px 14px; gap:8px; flex-wrap:wrap;
+  }
+  .logo { display:flex; align-items:center; gap:9px; font-weight:700; font-size:clamp(16px,2.8vw,21px); letter-spacing:-0.5px; }
+  .logo .badge {
+    width:36px; height:36px; border-radius:11px;
+    background:linear-gradient(135deg,#FFD23F,#FF9A3D);
+    box-shadow: inset 0 -4px 0 rgba(0,0,0,.12), 0 4px 0 rgba(0,0,0,.1);
+    display:grid; place-items:center; font-size:19px;
+  }
+
+  .controls { display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
+
+  .lang-select {
+    appearance:none; -webkit-appearance:none;
+    border:none; cursor:pointer;
+    background:rgba(255,255,255,.85);
+    padding:8px 28px 8px 12px;
+    font-family:inherit; font-weight:600; font-size:13px;
+    border-radius:999px; color:var(--ink);
+    box-shadow: 0 3px 0 rgba(0,0,0,.10), 0 6px 14px rgba(35,60,100,.13);
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'><path d='M0 0l5 6 5-6z' fill='%231F2A44'/></svg>");
+    background-repeat:no-repeat; background-position:right 10px center; background-size:9px 6px;
+  }
+  [dir="rtl"] .lang-select { padding:8px 12px 8px 28px; background-position:left 10px center; }
+
+  /* Mode toggle (4 modes now) */
+  .mode-toggle {
+    display:inline-flex;
+    background:rgba(255,255,255,.85);
+    border-radius:999px; padding:3px;
+    box-shadow: 0 3px 0 rgba(0,0,0,.10), 0 6px 14px rgba(35,60,100,.13);
+  }
+  .mode-btn {
+    border:none; background:transparent; cursor:pointer;
+    font-family:inherit; font-weight:700; font-size:13px;
+    padding:7px 11px; border-radius:999px; color:var(--ink);
+    transition:all .2s ease; white-space:nowrap;
+    display:inline-flex; align-items:center; gap:5px;
+  }
+  .mode-btn .op-sym { font-size:14px; line-height:1; }
+  .mode-btn[data-mode="add"].active      { background:linear-gradient(180deg,#5DD86F,#3FAF50); color:white; box-shadow:0 2px 0 rgba(0,0,0,.18), inset 0 2px 0 rgba(255,255,255,.25); }
+  .mode-btn[data-mode="subtract"].active { background:linear-gradient(180deg,#FF5C7A,#E03E5A); color:white; box-shadow:0 2px 0 rgba(0,0,0,.18), inset 0 2px 0 rgba(255,255,255,.25); }
+  .mode-btn[data-mode="multiply"].active { background:linear-gradient(180deg,#B07BFF,#7E4FE0); color:white; box-shadow:0 2px 0 rgba(0,0,0,.18), inset 0 2px 0 rgba(255,255,255,.25); }
+  .mode-btn[data-mode="divide"].active   { background:linear-gradient(180deg,#4DC7FF,#1F8BCF); color:white; box-shadow:0 2px 0 rgba(0,0,0,.18), inset 0 2px 0 rgba(255,255,255,.25); }
+
+  .btn {
+    border:none; cursor:pointer; padding:8px 13px;
+    font-family:inherit; font-weight:700; font-size:13px;
+    border-radius:999px; color:var(--ink); background:#fff;
+    box-shadow: 0 3px 0 rgba(0,0,0,.10), 0 6px 14px rgba(35,60,100,.13);
+    transition:transform .12s ease, box-shadow .12s ease;
+    display:inline-flex; align-items:center; gap:5px; min-height:34px;
+  }
+  .btn:active { transform:translateY(2px); box-shadow:0 1px 0 rgba(0,0,0,.10), 0 3px 8px rgba(35,60,100,.15); }
+  .btn.spawn-1    { background:linear-gradient(180deg,#FFD23F,#FF9A3D); color:#3a2400; }
+  .btn.spawn-10   { background:linear-gradient(180deg,var(--tens-light),var(--tens-dark)); color:white; }
+  .btn.spawn-100  { background:linear-gradient(180deg,var(--hundreds-light),var(--hundreds-dark)); color:white; }
+  .btn.spawn-1000 {
+    background:linear-gradient(135deg,#FF5C7A 0%,#FFD23F 25%,#5DD86F 50%,#4DC7FF 75%,#B07BFF 100%);
+    color:white; text-shadow:0 1px 2px rgba(0,0,0,.35);
+    background-size:200% 200%; animation:rainbow-shift 4s ease-in-out infinite;
+  }
+  @keyframes rainbow-shift { 0%,100% { background-position:0% 50%; } 50% { background-position:100% 50%; } }
+  .btn.ghost { background:rgba(255,255,255,.85); padding:8px 11px; }
+
+  .hint {
+    text-align:center; font-weight:500; font-size:13px;
+    color:rgba(31,42,68,.72); padding:0 14px 8px; line-height:1.4;
+  }
+  .hint b { color:var(--ink); font-weight:700; }
+  .hint .sep { opacity:.35; margin:0 6px; }
+
+  /* ─── Stage ─── */
+  #stage {
+    position:relative; flex:1;
+    margin:0 12px 12px; border-radius:24px;
+    min-height:460px;
+    background:
+      radial-gradient(800px 240px at 50% 100%, rgba(123,167,207,.35), transparent 70%),
+      linear-gradient(180deg, rgba(255,255,255,.55) 0%, rgba(255,255,255,.35) 100%);
+    box-shadow: inset 0 0 0 3px rgba(255,255,255,.7), inset 0 -90px 0 -50px rgba(123,167,207,.22), 0 18px 40px rgba(35,60,100,.15);
+    overflow:hidden;
+  }
+  #stage::after {
+    content:''; position:absolute; left:0; right:0; bottom:0; height:14px;
+    background:linear-gradient(180deg, rgba(123,167,207,0), rgba(123,167,207,.32));
+    border-bottom:4px solid rgba(123,167,207,.5);
+    pointer-events:none;
+  }
+
+  /* ─── Block ─── */
+  .block {
+    position:absolute; bottom:14px;
+    display:flex; flex-direction:row; align-items:flex-end;
+    gap:5px;
+    cursor:grab; touch-action:none;
+    will-change:transform,left,bottom;
+    filter:var(--shadow-block);
+    transition:transform .18s cubic-bezier(.34,1.56,.64,1);
+  }
+  .block.dragging { cursor:grabbing; z-index:999; transform:scale(1.05) rotate(-1.5deg); filter:var(--shadow-block-lift); }
+  .block.hover-target {
+    transform:scale(1.07);
+    filter: var(--shadow-block) drop-shadow(0 0 8px var(--target-glow)) drop-shadow(0 0 14px var(--target-glow));
+  }
+  .block.spawning   { animation:spawn .5s cubic-bezier(.34,1.56,.64,1); }
+  .block.merged-in  { animation:pop .55s cubic-bezier(.34,1.56,.64,1); }
+  .block.merging-out { animation:poof .25s ease-out forwards; }
+  .block.splitting  { animation:split-shake .28s ease-out forwards; }
+  .block.reject     { animation:shake .42s ease; }
+
+  /* Remainder block — pulsing aura */
+  .block.remainder {
+    animation:remainder-pulse 1.6s ease-in-out infinite;
+    filter:var(--shadow-block) drop-shadow(0 0 6px #FFD23F) drop-shadow(0 0 12px rgba(255,210,63,.6));
+  }
+  .block.remainder::before {
+    content:'+'; position:absolute;
+    top:-14px; left:50%; transform:translateX(-50%);
+    color:#3a2400; background:linear-gradient(180deg,#FFD23F,#FF9A3D);
+    font-weight:700; font-size:14px;
+    width:22px; height:22px; border-radius:50%;
+    display:grid; place-items:center;
+    box-shadow:0 2px 0 rgba(0,0,0,.15);
+    z-index:6;
+  }
+  @keyframes remainder-pulse {
+    0%,100% { filter:var(--shadow-block) drop-shadow(0 0 6px #FFD23F) drop-shadow(0 0 12px rgba(255,210,63,.5)); }
+    50%     { filter:var(--shadow-block) drop-shadow(0 0 10px #FFD23F) drop-shadow(0 0 20px rgba(255,210,63,.85)); }
+  }
+
+  .ones-col, .tens-col, .hundreds-col {
+    display:flex; flex-direction:column-reverse; align-items:center; gap:3px;
+  }
+
+  .unit {
+    width:36px; height:36px;
+    background:var(--bg,#ccc); border-radius:9px;
+    position:relative;
+    box-shadow: inset 0 -7px 0 rgba(0,0,0,.18), inset 0 3px 0 rgba(255,255,255,.40), inset 0 0 0 2.5px rgba(0,0,0,.10);
+    display:grid; place-items:center;
+  }
+  .unit .pip { width:6px; height:6px; border-radius:50%; background:rgba(255,255,255,.55); box-shadow:inset 0 1px 0 rgba(0,0,0,.12); }
+  .unit.top { overflow:visible; }
+  .unit.top .face { position:absolute; inset:0; display:grid; place-items:center; font-size:21px; line-height:1; text-shadow:0 2px 0 rgba(0,0,0,.12); }
+
+  .ten-bar {
+    width:80px; height:30px;
+    background:linear-gradient(180deg, var(--tens-light), var(--tens-dark));
+    border-radius:8px;
+    display:grid; grid-template-columns:repeat(5,1fr); grid-template-rows:repeat(2,1fr);
+    gap:3px; padding:4px 5px; position:relative;
+    box-shadow: inset 0 -5px 0 rgba(0,0,0,.20), inset 0 3px 0 rgba(255,255,255,.30), inset 0 0 0 2.5px rgba(0,0,0,.12);
+  }
+  .ten-pip { background:rgba(255,255,255,.62); border-radius:50%; box-shadow:inset 0 1px 0 rgba(0,0,0,.12); }
+
+  .hundred-flat {
+    width:80px; height:26px;
+    background:linear-gradient(180deg, var(--hundreds-light), var(--hundreds-dark));
+    border-radius:8px;
+    display:grid; grid-template-columns:repeat(5,1fr); grid-template-rows:repeat(2,1fr);
+    gap:2px; padding:3px 4px; position:relative;
+    box-shadow: inset 0 -5px 0 rgba(0,0,0,.22), inset 0 3px 0 rgba(255,255,255,.32), inset 0 0 0 2.5px rgba(0,0,0,.13);
+  }
+  .hundred-tick { background:rgba(255,255,255,.62); border-radius:1.5px; box-shadow:inset 0 -1px 0 rgba(0,0,0,.15); }
+
+  .face.mini {
+    position:absolute; top:-8px; right:-6px;
+    width:22px; height:22px; font-size:13px;
+    background:white; border-radius:50%;
+    display:grid; place-items:center;
+    box-shadow:0 2px 0 rgba(0,0,0,.12), 0 4px 8px rgba(35,60,100,.2);
+    border:2px solid var(--tens-dark);
+  }
+  .ten-bar.top-decade .face.mini { border-color:var(--thousand-2); background:var(--thousand-1); }
+  .hundred-flat .face.mini { border-color:var(--hundreds-dark); }
+  .hundred-flat.top-century .face.mini { border-color:var(--thousand-2); background:var(--thousand-1); }
+
+  .badge-num {
+    position:absolute; bottom:-10px; right:-10px;
+    min-width:32px; height:32px; padding:0 8px;
+    background:white; border-radius:999px;
+    display:grid; place-items:center;
+    font-weight:700; font-size:14px; color:var(--ink);
+    box-shadow:0 3px 0 rgba(0,0,0,.12), 0 6px 10px rgba(35,60,100,.2);
+    border:2.5px solid var(--ink); z-index:5;
+    font-family:'Fredoka',system-ui,sans-serif;
+  }
+
+  /* ───── Thousand King ───── */
+  .thousand-king {
+    position:absolute; bottom:14px;
+    cursor:grab; touch-action:none;
+    will-change:transform,left,bottom;
+    filter:var(--shadow-block);
+    transition:transform .18s cubic-bezier(.34,1.56,.64,1);
+  }
+  .thousand-king.dragging { cursor:grabbing; z-index:999; transform:scale(1.04) rotate(-1.5deg); filter:var(--shadow-block-lift); }
+  .thousand-king.hover-target { transform:scale(1.06); filter:var(--shadow-block) drop-shadow(0 0 10px var(--target-glow)) drop-shadow(0 0 18px var(--target-glow)); }
+  .king-crown {
+    position:absolute; top:-28px; left:50%; transform:translateX(-50%);
+    font-size:36px; z-index:3;
+    filter:drop-shadow(0 4px 6px rgba(0,0,0,.25));
+    animation:crown-bob 2.4s ease-in-out infinite;
+  }
+  @keyframes crown-bob {
+    0%,100% { transform:translateX(-50%) translateY(0); }
+    50%     { transform:translateX(-50%) translateY(-3px); }
+  }
+  .king-gem {
+    width:96px; height:96px;
+    background:
+      radial-gradient(circle at 30% 28%, rgba(255,255,255,.85), transparent 50%),
+      conic-gradient(from 220deg, #FF5C7A 0deg, #FF9A3D 60deg, #FFD23F 120deg, #5DD86F 180deg, #4DC7FF 240deg, #B07BFF 300deg, #FF5C7A 360deg);
+    clip-path:polygon(50% 0%, 100% 35%, 80% 100%, 20% 100%, 0% 35%);
+    border-radius:12px;
+    box-shadow: inset 0 -8px 12px rgba(0,0,0,.25), 0 0 22px rgba(255,210,63,.55);
+    position:relative; animation:king-pulse 2.6s ease-in-out infinite;
+  }
+  @keyframes king-pulse {
+    0%,100% { box-shadow:inset 0 -8px 12px rgba(0,0,0,.25), 0 0 22px rgba(255,210,63,.55); }
+    50%     { box-shadow:inset 0 -8px 12px rgba(0,0,0,.25), 0 0 32px rgba(255,210,63,.85); }
+  }
+  .king-label {
+    position:absolute; inset:0; display:grid; place-items:center;
+    font-weight:700; font-size:26px; color:white;
+    text-shadow:0 2px 0 rgba(0,0,0,.35), 0 0 10px rgba(0,0,0,.3);
+    font-family:'Fredoka',system-ui,sans-serif;
+  }
+  .thousand-king .badge-num {
+    bottom:-10px; right:-8px;
+    min-width:46px; height:32px; font-size:14px;
+    border-color:var(--thousand-2); background:var(--thousand-1);
+  }
+
+  /* ───── Big Orb (>1000) ───── */
+  .big-orb {
+    position:absolute; bottom:14px;
+    width:84px; height:84px;
+    cursor:grab; touch-action:none;
+    will-change:transform,left,bottom;
+    filter:var(--shadow-block);
+    transition:transform .18s cubic-bezier(.34,1.56,.64,1);
+    display:grid; place-items:center;
+  }
+  .big-orb.dragging { cursor:grabbing; z-index:999; transform:scale(1.04) rotate(-1.5deg); filter:var(--shadow-block-lift); }
+  .big-orb.hover-target { transform:scale(1.06); filter:var(--shadow-block) drop-shadow(0 0 10px var(--target-glow)) drop-shadow(0 0 18px var(--target-glow)); }
+  .orb-ring {
+    width:78px; height:78px; border-radius:50%;
+    background:
+      radial-gradient(circle at 30% 28%, rgba(255,255,255,.6), transparent 45%),
+      conic-gradient(from 0deg, #FF5C7A, #FFD23F, #5DD86F, #4DC7FF, #B07BFF, #FF5C7A);
+    box-shadow: inset 0 -8px 0 rgba(0,0,0,.18), 0 0 22px rgba(176,123,255,.55);
+    display:grid; place-items:center;
+    animation:orb-pulse 2.4s ease-in-out infinite;
+    position:relative;
+  }
+  @keyframes orb-pulse {
+    0%,100% { box-shadow:inset 0 -8px 0 rgba(0,0,0,.18), 0 0 22px rgba(176,123,255,.55); }
+    50%     { box-shadow:inset 0 -8px 0 rgba(0,0,0,.18), 0 0 34px rgba(255,210,63,.85); }
+  }
+  .orb-core {
+    width:60px; height:60px; border-radius:50%;
+    background:linear-gradient(180deg,#ffffff,#FFEFD5);
+    display:grid; place-items:center;
+    box-shadow:inset 0 4px 0 rgba(255,255,255,.8), inset 0 -3px 0 rgba(0,0,0,.10);
+  }
+  .orb-number {
+    font-weight:700; color:var(--ink);
+    text-shadow:0 1px 0 rgba(255,255,255,.8);
+    font-family:'Fredoka',system-ui,sans-serif; line-height:1;
+  }
+  .orb-genie {
+    position:absolute; top:-22px; left:50%; transform:translateX(-50%);
+    font-size:26px; z-index:3;
+    filter:drop-shadow(0 3px 4px rgba(0,0,0,.25));
+  }
+  .big-orb .badge-num {
+    bottom:-8px; right:-6px;
+    min-width:40px; height:28px; font-size:13px;
+    border-color:#B07BFF;
+  }
+
+  /* ─── Equation popup ─── */
+  .equation {
+    position:absolute; pointer-events:none;
+    font-weight:700; font-size:18px; color:#fff;
+    background:linear-gradient(180deg,#FFD23F,#FF9A3D);
+    padding:8px 14px; border-radius:999px;
+    box-shadow:0 4px 0 rgba(0,0,0,.15), 0 10px 20px rgba(35,60,100,.25);
+    transform:translate(-50%,-50%);
+    animation:float-up 1.3s ease-out forwards;
+    text-shadow:0 2px 0 rgba(0,0,0,.18);
+    z-index:1500; white-space:nowrap;
+    direction:ltr;
+  }
+  .equation.subtract { background:linear-gradient(180deg,#FF5C7A,#E03E5A); }
+  .equation.split    { background:linear-gradient(180deg,#4DC7FF,#5C7CFA); }
+  .equation.zero     { background:linear-gradient(180deg,#2DD4BF,#14A88F); }
+  .equation.multiply { background:linear-gradient(180deg,#B07BFF,#7E4FE0); }
+  .equation.divide   { background:linear-gradient(180deg,#4DC7FF,#1F8BCF); }
+
+  /* ─── Array preview (for multiplication) ─── */
+  .array-preview {
+    position:absolute; pointer-events:none;
+    transform:translate(-50%,-50%);
+    z-index:1400;
+    display:grid; gap:4px;
+    padding:8px;
+    background:rgba(255,255,255,.6);
+    border-radius:14px;
+    box-shadow: 0 0 30px rgba(176,123,255,.6), inset 0 0 0 2px rgba(176,123,255,.3);
+    backdrop-filter:blur(4px);
+    animation:array-show 1s ease-out forwards;
+  }
+  .array-dot {
+    width:10px; height:10px; border-radius:50%;
+    background:radial-gradient(circle at 30% 30%, #fff, #B07BFF);
+    box-shadow:0 0 6px rgba(176,123,255,.85), inset 0 -2px 0 rgba(0,0,0,.15);
+    opacity:0;
+    animation:dot-pop .35s ease-out forwards;
+  }
+  @keyframes array-show {
+    0%   { opacity:0; transform:translate(-50%,-50%) scale(.4); }
+    25%  { opacity:1; transform:translate(-50%,-50%) scale(1.05); }
+    75%  { opacity:1; transform:translate(-50%,-50%) scale(1); }
+    100% { opacity:0; transform:translate(-50%,-50%) scale(.7); }
+  }
+  @keyframes dot-pop { 0% { opacity:0; transform:scale(0); } 60% { transform:scale(1.3); } 100% { opacity:1; transform:scale(1); } }
+
+  .sparkle {
+    position:absolute; pointer-events:none;
+    width:14px; height:14px; background:#fff;
+    clip-path:polygon(50% 0%, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0% 50%, 40% 40%);
+    animation:sparkle-fly .9s ease-out forwards;
+    filter:drop-shadow(0 0 6px rgba(255,210,63,.9));
+  }
+
+  @keyframes spawn { 0% { transform:translateY(-220px) scale(.6); opacity:0; } 60% { transform:translateY(8px) scale(1.04); opacity:1; } 100% { transform:translateY(0) scale(1); } }
+  @keyframes pop   { 0% { transform:scale(.4); opacity:0; } 50% { transform:scale(1.18); opacity:1; } 75% { transform:scale(.94); } 100% { transform:scale(1); } }
+  @keyframes poof  { 0% { transform:scale(1); opacity:1; } 100% { transform:scale(1.35); opacity:0; } }
+  @keyframes split-shake {
+    0% { transform:translateX(0) scale(1); }
+    25% { transform:translateX(-5px) rotate(-4deg); }
+    50% { transform:translateX(0) scale(.9); }
+    75% { transform:translateX(5px) rotate(4deg); opacity:.6; }
+    100% { transform:scale(.5); opacity:0; }
+  }
+  @keyframes shake {
+    0%,100% { transform:translateX(0); }
+    20% { transform:translateX(-8px) rotate(-3deg); }
+    40% { transform:translateX(8px) rotate(3deg); }
+    60% { transform:translateX(-6px) rotate(-2deg); }
+    80% { transform:translateX(6px) rotate(2deg); }
+  }
+  @keyframes float-up {
+    0% { transform:translate(-50%,-50%) scale(.5); opacity:0; }
+    20% { transform:translate(-50%,-65%) scale(1.1); opacity:1; }
+    100% { transform:translate(-50%,-190%) scale(1); opacity:0; }
+  }
+  @keyframes sparkle-fly {
+    0% { transform:translate(0,0) scale(0); opacity:0; }
+    20% { opacity:1; }
+    100% { transform:translate(var(--dx),var(--dy)) scale(1); opacity:0; }
+  }
+
+  @media (max-width: 760px) {
+    .mode-btn .op-label { display:none; }
+    .mode-btn { padding:7px 10px; }
+    .mode-btn .op-sym { font-size:15px; }
+  }
+
+  @media (max-width: 600px) {
+    .unit { width:31px; height:31px; border-radius:8px; }
+    .unit.top .face { font-size:18px; }
+    .ten-bar { width:70px; height:26px; padding:3px 4px; }
+    .hundred-flat { width:70px; height:23px; padding:2px 3px; }
+    .face.mini { width:19px; height:19px; font-size:12px; top:-6px; right:-5px; }
+    .badge-num { min-width:28px; height:28px; font-size:12px; padding:0 6px; bottom:-8px; right:-8px; }
+    header { padding:8px 10px; gap:6px; }
+    .btn { padding:7px 10px; font-size:12.5px; min-height:32px; }
+    .btn.ghost { padding:7px 9px; }
+    .mode-btn { padding:6px 9px; font-size:12.5px; }
+    .lang-select { font-size:12px; padding:7px 26px 7px 10px; }
+    [dir="rtl"] .lang-select { padding:7px 10px 7px 26px; }
+    .hint { font-size:12px; }
+    #stage { margin:0 8px 8px; min-height:380px; border-radius:20px; }
+    .king-gem { width:80px; height:80px; }
+    .king-label { font-size:22px; }
+    .king-crown { font-size:30px; top:-22px; }
+    .big-orb { width:74px; height:74px; }
+    .orb-ring { width:68px; height:68px; }
+    .orb-core { width:52px; height:52px; }
+    .orb-genie { font-size:22px; top:-18px; }
+    .array-dot { width:8px; height:8px; }
+  }
+</style>
+</head>
+<body data-mode="add" data-lang="en">
+  <div class="app">
+    <header>
+      <div class="logo">
+        <div class="badge">🧱</div>
+        <div class="title">Number Blocks</div>
+      </div>
+      <div class="controls">
+        <select class="lang-select" id="langSelect" aria-label="Language">
+          <option value="en">English</option>
+          <option value="es">Español</option>
+          <option value="it">Italiano</option>
+          <option value="pt">Português</option>
+          <option value="el">Ελληνικά</option>
+          <option value="ar">العربية</option>
+          <option value="zh">中文</option>
+          <option value="hi">हिन्दी</option>
+        </select>
+        <div class="mode-toggle" role="radiogroup" aria-label="Math mode">
+          <button class="mode-btn active" data-mode="add"><span class="op-sym">✚</span><span class="op-label" data-i18n="add">Add</span></button>
+          <button class="mode-btn" data-mode="subtract"><span class="op-sym">➖</span><span class="op-label" data-i18n="subtract">Subtract</span></button>
+          <button class="mode-btn" data-mode="multiply"><span class="op-sym">✖</span><span class="op-label" data-i18n="multiply">Multiply</span></button>
+          <button class="mode-btn" data-mode="divide"><span class="op-sym">➗</span><span class="op-label" data-i18n="divide">Divide</span></button>
+        </div>
+        <button class="btn spawn-1"    id="spawn1">+1</button>
+        <button class="btn spawn-10"   id="spawn10">+10</button>
+        <button class="btn spawn-100"  id="spawn100">+100</button>
+        <button class="btn spawn-1000" id="spawn1000">+1000</button>
+        <button class="btn ghost"      id="clearBtn" title="Clear">🧹</button>
+      </div>
+    </header>
+    <div class="hint">
+      <span id="hintAction">Drag a block onto another to add ✚</span>
+      <span class="sep">·</span>
+      <span id="hintSplit">Double-tap to split ✂️</span>
+    </div>
+    <main id="stage" dir="ltr"></main>
+  </div>
+
+<script>
+  // ============================================================
+  // ░  i18n  ░
+  // ============================================================
+  const i18n = {
+    en: { title:"Number Blocks", add:"Add", subtract:"Subtract", multiply:"Multiply", divide:"Divide",
+          hint_add:"Drag a block onto another to add ✚",
+          hint_sub:"Drag a block onto another to subtract ➖",
+          hint_mul:"Drag a block onto another to multiply ✖",
+          hint_div:"Drag a block onto another to divide ➗",
+          hint_split:"Double-tap to split ✂️",
+          too_big:"too big!", cant_take:"can't take {a} from {b}",
+          cant_div:"can't divide {b} by {a}",
+          cant_split:"I can't split!", all_gone:"all gone! ✨", remainder:"R" },
+    es: { title:"Bloques de Números", add:"Sumar", subtract:"Restar", multiply:"Multiplicar", divide:"Dividir",
+          hint_add:"Arrastra un bloque sobre otro para sumar ✚",
+          hint_sub:"Arrastra un bloque sobre otro para restar ➖",
+          hint_mul:"Arrastra un bloque sobre otro para multiplicar ✖",
+          hint_div:"Arrastra un bloque sobre otro para dividir ➗",
+          hint_split:"Toca dos veces para dividir ✂️",
+          too_big:"¡muy grande!", cant_take:"no puedo quitar {a} de {b}",
+          cant_div:"no se puede dividir {b} entre {a}",
+          cant_split:"¡No puedo dividirme!", all_gone:"¡desapareció! ✨", remainder:"R" },
+    it: { title:"Blocchi Numerici", add:"Somma", subtract:"Sottrai", multiply:"Moltiplica", divide:"Dividi",
+          hint_add:"Trascina un blocco su un altro per sommare ✚",
+          hint_sub:"Trascina un blocco su un altro per sottrarre ➖",
+          hint_mul:"Trascina un blocco su un altro per moltiplicare ✖",
+          hint_div:"Trascina un blocco su un altro per dividere ➗",
+          hint_split:"Tocca due volte per dividere ✂️",
+          too_big:"troppo grande!", cant_take:"non posso togliere {a} da {b}",
+          cant_div:"non posso dividere {b} per {a}",
+          cant_split:"Non posso dividermi!", all_gone:"sparito! ✨", remainder:"R" },
+    pt: { title:"Blocos Numéricos", add:"Somar", subtract:"Subtrair", multiply:"Multiplicar", divide:"Dividir",
+          hint_add:"Arraste um bloco sobre outro para somar ✚",
+          hint_sub:"Arraste um bloco sobre outro para subtrair ➖",
+          hint_mul:"Arraste um bloco sobre outro para multiplicar ✖",
+          hint_div:"Arraste um bloco sobre outro para dividir ➗",
+          hint_split:"Toque duas vezes para dividir ✂️",
+          too_big:"muito grande!", cant_take:"não dá para tirar {a} de {b}",
+          cant_div:"não dá para dividir {b} por {a}",
+          cant_split:"Não posso me dividir!", all_gone:"sumiu tudo! ✨", remainder:"R" },
+    el: { title:"Αριθμητικά Μπλοκ", add:"Πρόσθεση", subtract:"Αφαίρεση", multiply:"Πολλαπλασιασμός", divide:"Διαίρεση",
+          hint_add:"Σύρε ένα μπλοκ πάνω σε άλλο για πρόσθεση ✚",
+          hint_sub:"Σύρε ένα μπλοκ πάνω σε άλλο για αφαίρεση ➖",
+          hint_mul:"Σύρε ένα μπλοκ πάνω σε άλλο για πολλαπλασιασμό ✖",
+          hint_div:"Σύρε ένα μπλοκ πάνω σε άλλο για διαίρεση ➗",
+          hint_split:"Διπλό άγγιγμα για χωρισμό ✂️",
+          too_big:"πολύ μεγάλο!", cant_take:"δεν γίνεται {a} από {b}",
+          cant_div:"δεν γίνεται {b} διά {a}",
+          cant_split:"Δεν χωρίζομαι!", all_gone:"εξαφανίστηκε! ✨", remainder:"υ" },
+    ar: { title:"كتل الأرقام", add:"جمع", subtract:"طرح", multiply:"ضرب", divide:"قسمة",
+          hint_add:"اسحب كتلة فوق أخرى لجمعها ✚",
+          hint_sub:"اسحب كتلة فوق أخرى لطرحها ➖",
+          hint_mul:"اسحب كتلة فوق أخرى لضربها ✖",
+          hint_div:"اسحب كتلة فوق أخرى لقسمتها ➗",
+          hint_split:"انقر مرتين للتقسيم ✂️",
+          too_big:"كبير جداً!", cant_take:"لا يمكن أخذ {a} من {b}",
+          cant_div:"لا يمكن قسمة {b} على {a}",
+          cant_split:"لا أستطيع الانقسام!", all_gone:"اختفى الجميع! ✨", remainder:"ب" },
+    zh: { title:"数字方块", add:"加法", subtract:"减法", multiply:"乘法", divide:"除法",
+          hint_add:"拖动一个方块到另一个上以相加 ✚",
+          hint_sub:"拖动一个方块到另一个上以相减 ➖",
+          hint_mul:"拖动一个方块到另一个上以相乘 ✖",
+          hint_div:"拖动一个方块到另一个上以相除 ➗",
+          hint_split:"双击以拆分 ✂️",
+          too_big:"太大了！", cant_take:"无法从 {b} 中取走 {a}",
+          cant_div:"{b} 不能除以 {a}",
+          cant_split:"我不能拆分！", all_gone:"全部消失了！✨", remainder:"余" },
+    hi: { title:"नंबर ब्लॉक्स", add:"जोड़ें", subtract:"घटाएँ", multiply:"गुणा", divide:"भाग",
+          hint_add:"जोड़ने के लिए एक ब्लॉक को दूसरे पर खींचें ✚",
+          hint_sub:"घटाने के लिए एक ब्लॉक को दूसरे पर खींचें ➖",
+          hint_mul:"गुणा करने के लिए एक ब्लॉक को दूसरे पर खींचें ✖",
+          hint_div:"भाग देने के लिए एक ब्लॉक को दूसरे पर खींचें ➗",
+          hint_split:"अलग करने के लिए दो बार टैप करें ✂️",
+          too_big:"बहुत बड़ा!", cant_take:"{b} से {a} नहीं निकाल सकते",
+          cant_div:"{b} को {a} से भाग नहीं दे सकते",
+          cant_split:"मैं नहीं बंट सकता!", all_gone:"सब गायब! ✨", remainder:"शे" },
+  };
+  let currentLang = 'en';
+  const t = (key, vars) => {
+    const dict = i18n[currentLang] || i18n.en;
+    let s = dict[key] ?? i18n.en[key] ?? key;
+    if (vars) for (const [k, v] of Object.entries(vars)) s = s.replace(`{${k}}`, v);
+    return s;
+  };
+  function applyLang(code) {
+    currentLang = code;
+    document.body.dataset.lang = code;
+    document.documentElement.lang = code;
+    document.documentElement.dir = (code === 'ar') ? 'rtl' : 'ltr';
+    document.querySelector('.logo .title').textContent = t('title');
+    document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
+    refreshHint();
+  }
+  function refreshHint() {
+    const map = { add:'hint_add', subtract:'hint_sub', multiply:'hint_mul', divide:'hint_div' };
+    document.getElementById('hintAction').textContent = t(map[mode]);
+    document.getElementById('hintSplit').textContent  = t('hint_split');
+  }
+
+  // ============================================================
+  // ░  CONFIG  ░
+  // ============================================================
+  const ONES_DATA = {
+    1:{hex:'#FF5C7A',face:'😄'}, 2:{hex:'#FF9A3D',face:'😊'}, 3:{hex:'#FFD23F',face:'🤗'},
+    4:{hex:'#5DD86F',face:'🥳'}, 5:{hex:'#4DC7FF',face:'😎'}, 6:{hex:'#B07BFF',face:'🤓'},
+    7:{hex:'#FF6FB5',face:'😁'}, 8:{hex:'#2DD4BF',face:'🤩'}, 9:{hex:'#5C7CFA',face:'🧐'},
+  };
+  const FACE_FRIEND_TENS = '😊';
+  const FACE_DECADE_ALONE = '⭐';
+  const FACE_CENTURY_ALONE = '💯';
+  const FACE_KING = '👑';
+  const FACE_GENIE = '🪄';
+
+  const MAX_VALUE       = 9999;  // hard cap
+  const SPECIAL_VALUE   = 1000;  // → Thousand King
+  const ORB_THRESHOLD   = 1000;  // values strictly greater render as orb
+  const MAX_ARRAY_DOTS  = 144;   // 12×12 max for array preview
+  const MAX_DIVIDE_VIS  = 12;    // cap on number of result blocks for division
+
+  // Modular split strategies
+  const SplitStrategies = {
+    placeValue: (v) => {
+      if (v <= 1) return null;
+      if (v <= 10) return [Math.ceil(v/2), Math.floor(v/2)];
+      let pv = 10;
+      if (v >= 100)  pv = 100;
+      if (v >= 1000) pv = 1000;
+      const remainder = v % pv;
+      if (remainder !== 0) return [v - remainder, remainder];
+      if (v - pv > 0)      return [v - pv, pv];
+      const lower = Math.max(1, pv / 10);
+      return [v - lower, lower];
+    },
+    minusOne: (v) => v <= 1 ? null : [v - 1, 1],
+    half:     (v) => v <= 1 ? null : [Math.ceil(v/2), Math.floor(v/2)],
+    random:   (v) => v <= 1 ? null : (() => { const a = 1 + Math.floor(Math.random()*(v-1)); return [a, v-a]; })(),
+  };
+  let currentSplit = SplitStrategies.placeValue;
+
+  // ============================================================
+  // ░  STATE  ░
+  // ============================================================
+  const stage = document.getElementById('stage');
+  let blocks = [];
+  let nextId = 1;
+  let mode = 'add';
+
+  // ============================================================
+  // ░  AUDIO  ░
+  // ============================================================
+  let audioCtx = null;
+  function tone(freq, dur=.12, type='sine', vol=.15) {
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const o = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      o.type = type; o.frequency.value = freq;
+      g.gain.setValueAtTime(vol, audioCtx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(); o.stop(audioCtx.currentTime + dur);
+    } catch(_) {}
+  }
+  const sfx = {
+    spawn:    () => tone(523,.08,'triangle'),
+    spawn10:  () => { tone(523,.08,'triangle'); setTimeout(()=>tone(659,.10,'triangle'),60); },
+    spawn100: () => { tone(523,.08,'triangle'); setTimeout(()=>tone(659,.08,'triangle'),60); setTimeout(()=>tone(784,.14,'triangle'),130); },
+    spawn1000:() => { [523,659,784,988].forEach((f,i) => setTimeout(()=>tone(f,.10,'triangle',.18), i*70)); },
+    add:      (n) => { tone(440 + Math.min(n,30)*8,.1,'triangle',.2); setTimeout(()=>tone(660+Math.min(n,30)*10,.15,'triangle',.2),80); },
+    subtract: (n) => { tone(660,.1,'triangle',.2); setTimeout(()=>tone(440-Math.min(n,30)*4,.15,'triangle',.2),80); },
+    multiply: () => { [440, 554, 659, 880].forEach((f,i) => setTimeout(()=>tone(f,.08,'square',.15), i*60)); },
+    divide:   (n) => {
+      const count = Math.min(n, 6);
+      for (let i = 0; i < count; i++) setTimeout(() => tone(523, .06, 'triangle', .15), i * 90);
+    },
+    zero:     () => { tone(523,.1,'sine'); setTimeout(()=>tone(659,.1,'sine'),100); setTimeout(()=>tone(784,.18,'sine'),200); },
+    split:    () => { tone(523,.08,'square',.15); setTimeout(()=>tone(392,.12,'triangle',.15),70); },
+    reject:   () => tone(180,.15,'sawtooth',.12),
+  };
+
+  // ============================================================
+  // ░  BLOCK FACTORY  ░
+  // ============================================================
+  function buildBlockEl(value) {
+    if (value === SPECIAL_VALUE) return buildThousandKing();
+    if (value > ORB_THRESHOLD)   return buildBigOrb(value);
+    return buildComposite(value);
+  }
+  function buildComposite(value) {
+    const el = document.createElement('div');
+    el.className = 'block';
+    el.dataset.value = value;
+    const hundreds = Math.floor(value / 100);
+    const tens     = Math.floor((value % 100) / 10);
+    const ones     = value % 10;
+
+    if (hundreds > 0) {
+      const col = document.createElement('div');
+      col.className = 'hundreds-col';
+      for (let i = 1; i <= hundreds; i++) {
+        const flat = document.createElement('div');
+        flat.className = 'hundred-flat';
+        for (let j = 0; j < 10; j++) {
+          const tick = document.createElement('div');
+          tick.className = 'hundred-tick';
+          flat.appendChild(tick);
+        }
+        if (i === hundreds && tens === 0 && ones === 0) {
+          flat.classList.add('top-century');
+          const face = document.createElement('div');
+          face.className = 'face mini';
+          face.textContent = FACE_CENTURY_ALONE;
+          flat.appendChild(face);
+        }
+        col.appendChild(flat);
+      }
+      el.appendChild(col);
+    }
+    if (tens > 0) {
+      const col = document.createElement('div');
+      col.className = 'tens-col';
+      for (let i = 1; i <= tens; i++) {
+        const bar = document.createElement('div');
+        bar.className = 'ten-bar';
+        for (let j = 0; j < 10; j++) {
+          const pip = document.createElement('div');
+          pip.className = 'ten-pip';
+          bar.appendChild(pip);
+        }
+        if (i === tens) {
+          if (ones === 0 && hundreds === 0) bar.classList.add('top-decade');
+          const face = document.createElement('div');
+          face.className = 'face mini';
+          face.textContent = (ones === 0 && hundreds === 0) ? FACE_DECADE_ALONE : FACE_FRIEND_TENS;
+          bar.appendChild(face);
+        }
+        col.appendChild(bar);
+      }
+      el.appendChild(col);
+    }
+    if (ones > 0) {
+      const col = document.createElement('div');
+      col.className = 'ones-col';
+      const data = ONES_DATA[ones];
+      for (let i = 1; i <= ones; i++) {
+        const cube = document.createElement('div');
+        cube.className = 'unit';
+        cube.style.setProperty('--bg', data.hex);
+        if (i === ones) {
+          cube.classList.add('top');
+          const face = document.createElement('div');
+          face.className = 'face';
+          face.textContent = data.face;
+          cube.appendChild(face);
+        } else {
+          const pip = document.createElement('div');
+          pip.className = 'pip';
+          cube.appendChild(pip);
+        }
+        col.appendChild(cube);
+      }
+      el.appendChild(col);
+    }
+    const badge = document.createElement('div');
+    badge.className = 'badge-num';
+    badge.textContent = value;
+    el.appendChild(badge);
+    return el;
+  }
+  function buildThousandKing() {
+    const el = document.createElement('div');
+    el.className = 'thousand-king block';
+    el.dataset.value = SPECIAL_VALUE;
+    const crown = document.createElement('div');
+    crown.className = 'king-crown';
+    crown.textContent = FACE_KING;
+    el.appendChild(crown);
+    const gem = document.createElement('div');
+    gem.className = 'king-gem';
+    el.appendChild(gem);
+    const label = document.createElement('div');
+    label.className = 'king-label';
+    label.textContent = '1k';
+    gem.appendChild(label);
+    const badge = document.createElement('div');
+    badge.className = 'badge-num';
+    badge.textContent = SPECIAL_VALUE;
+    el.appendChild(badge);
+    return el;
+  }
+  function buildBigOrb(value) {
+    const el = document.createElement('div');
+    el.className = 'big-orb block';
+    el.dataset.value = value;
+    const genie = document.createElement('div');
+    genie.className = 'orb-genie';
+    genie.textContent = FACE_GENIE;
+    el.appendChild(genie);
+    const ring = document.createElement('div');
+    ring.className = 'orb-ring';
+    el.appendChild(ring);
+    const core = document.createElement('div');
+    core.className = 'orb-core';
+    ring.appendChild(core);
+    const num = document.createElement('div');
+    num.className = 'orb-number';
+    num.style.fontSize = value >= 10000 ? '14px' : value >= 1000 ? '17px' : '20px';
+    num.textContent = value;
+    core.appendChild(num);
+    const badge = document.createElement('div');
+    badge.className = 'badge-num';
+    badge.textContent = value;
+    el.appendChild(badge);
+    return el;
+  }
+
+  function createBlock(value, x, opts={}) {
+    value = Math.max(1, Math.min(MAX_VALUE, Math.round(value)));
+    const el = buildBlockEl(value);
+    el.dataset.id = nextId++;
+    if (opts.remainder) el.classList.add('remainder');
+    stage.appendChild(el);
+    const stageRect = stage.getBoundingClientRect();
+    const w = el.offsetWidth || 60;
+    const finalX = (typeof x === 'number')
+      ? Math.max(8, Math.min(stageRect.width - w - 8, x - w/2))
+      : findFreeX(w);
+    el.style.left = finalX + 'px';
+    el.style.bottom = '14px';
+    if (opts.spawnAnim !== false) el.classList.add('spawning');
+    setTimeout(() => el.classList.remove('spawning'), 520);
+    attachInteraction(el);
+    blocks.push(el);
+    return el;
+  }
+  function findFreeX(w) {
+    const stageRect = stage.getBoundingClientRect();
+    const maxX = stageRect.width - w - 8;
+    let best = 8, bestDist = -1;
+    for (let i = 0; i < 16; i++) {
+      const x = 8 + Math.random() * Math.max(1, maxX - 8);
+      const dist = blocks.reduce((min, b) => {
+        const bx = parseFloat(b.style.left) || 0;
+        const bw = b.offsetWidth || 60;
+        return Math.min(min, Math.abs((x + w/2) - (bx + bw/2)));
+      }, Infinity);
+      if (dist > bestDist) { bestDist = dist; best = x; }
+    }
+    return best;
+  }
+  function removeBlock(el) {
+    blocks = blocks.filter(b => b !== el);
+    el.remove();
+  }
+
+  // ============================================================
+  // ░  INTERACTION (Pointer events) ░
+  // ============================================================
+  function attachInteraction(el) {
+    let dragging = false, moved = false;
+    let startX, startY, origLeft, origBottom;
+    let lastTapTime = 0;
+    let hoverTarget = null;
+    const TAP_THRESHOLD = 6;
+    const DBLTAP_MS = 350;
+
+    el.addEventListener('pointerdown', onDown);
+    el.addEventListener('pointermove', onMove);
+    el.addEventListener('pointerup', onUp);
+    el.addEventListener('pointercancel', onUp);
+
+    function onDown(e) {
+      if (e.button !== undefined && e.button > 0) return;
+      dragging = true; moved = false;
+      startX = e.clientX; startY = e.clientY;
+      const stageRect = stage.getBoundingClientRect();
+      const r = el.getBoundingClientRect();
+      origLeft = r.left - stageRect.left;
+      origBottom = stageRect.bottom - r.bottom;
+      el.style.left = origLeft + 'px';
+      el.style.bottom = origBottom + 'px';
+      el.style.transition = 'transform .18s cubic-bezier(.34,1.56,.64,1)';
+      try { el.setPointerCapture(e.pointerId); } catch(_) {}
+      el.classList.add('dragging');
+      e.preventDefault();
+    }
+    function onMove(e) {
+      if (!dragging) return;
+      const dx = e.clientX - startX;
+      const dy = e.clientY - startY;
+      if (!moved && Math.hypot(dx, dy) > TAP_THRESHOLD) moved = true;
+      el.style.left = (origLeft + dx) + 'px';
+      el.style.bottom = (origBottom - dy) + 'px';
+      if (moved) {
+        const target = pickBlockUnder(el, e.clientX, e.clientY);
+        const valid  = isValidTarget(el, target) ? target : null;
+        if (valid !== hoverTarget) {
+          if (hoverTarget) hoverTarget.classList.remove('hover-target');
+          if (valid) valid.classList.add('hover-target');
+          hoverTarget = valid;
+        }
+      }
+    }
+    function onUp(e) {
+      if (!dragging) return;
+      dragging = false;
+      el.classList.remove('dragging');
+      try { el.releasePointerCapture(e.pointerId); } catch(_) {}
+      if (hoverTarget) { hoverTarget.classList.remove('hover-target'); hoverTarget = null; }
+      if (!moved) {
+        const now = Date.now();
+        if (now - lastTapTime < DBLTAP_MS) { trySplit(el); lastTapTime = 0; }
+        else { lastTapTime = now; }
+        snapToFloor(el);
+        return;
+      }
+      const target = pickBlockUnder(el, e.clientX, e.clientY);
+      if (target && target !== el && stage.contains(target)) {
+        switch (mode) {
+          case 'add':      tryMerge(el, target); break;
+          case 'subtract': trySubtract(el, target); break;
+          case 'multiply': tryMultiply(el, target); break;
+          case 'divide':   tryDivide(el, target); break;
+        }
+      } else {
+        snapToFloor(el);
+      }
+    }
+  }
+
+  function pickBlockUnder(self, clientX, clientY) {
+    const prev = self.style.visibility;
+    self.style.visibility = 'hidden';
+    const target = document.elementFromPoint(clientX, clientY);
+    self.style.visibility = prev;
+    return target ? target.closest('.block') : null;
+  }
+  function isValidTarget(dragged, target) {
+    if (!target || target === dragged) return false;
+    const a = parseInt(dragged.dataset.value);
+    const b = parseInt(target.dataset.value);
+    switch (mode) {
+      case 'add':      return a + b <= MAX_VALUE;
+      case 'subtract': return a <= b;
+      case 'multiply': return a * b <= MAX_VALUE;
+      case 'divide':   return a > 0 && a <= b;
+    }
+    return false;
+  }
+  function snapToFloor(el) {
+    const stageRect = stage.getBoundingClientRect();
+    const w = el.offsetWidth;
+    let left = parseFloat(el.style.left) || 0;
+    left = Math.max(8, Math.min(stageRect.width - w - 8, left));
+    el.style.transition = 'left .25s ease, bottom .35s cubic-bezier(.34,1.56,.64,1), transform .18s';
+    el.style.left = left + 'px';
+    el.style.bottom = '14px';
+    setTimeout(() => { el.style.transition = 'transform .18s cubic-bezier(.34,1.56,.64,1)'; }, 360);
+  }
+
+  // ============================================================
+  // ░  ADD  ░
+  // ============================================================
+  function tryMerge(dragged, target) {
+    const a = parseInt(dragged.dataset.value);
+    const b = parseInt(target.dataset.value);
+    const sum = a + b;
+    if (sum > MAX_VALUE) return rejectDrag(dragged, `${a}+${b} ${t('too_big')}`, 'subtract');
+    const { cx, cy } = centerOf(target);
+    sfx.add(sum);
+    showFloater({ x: cx, y: cy }, `${a} + ${b} = ${sum}`);
+    burstSparkles(cx, cy + target.offsetHeight / 2);
+    dragged.classList.add('merging-out');
+    target.classList.add('merging-out');
+    setTimeout(() => {
+      removeBlock(dragged);
+      removeBlock(target);
+      const newBlock = createBlock(sum, cx, { spawnAnim: false });
+      newBlock.classList.add('merged-in');
+      setTimeout(() => newBlock.classList.remove('merged-in'), 600);
+    }, 220);
+  }
+
+  // ============================================================
+  // ░  SUBTRACT  ░
+  // ============================================================
+  function trySubtract(dragged, target) {
+    const a = parseInt(dragged.dataset.value);
+    const b = parseInt(target.dataset.value);
+    if (a > b) return rejectDrag(dragged, t('cant_take', { a, b }), 'subtract');
+    const result = b - a;
+    const { cx, cy } = centerOf(target);
+    sfx.subtract(a);
+    showFloater({ x: cx, y: cy }, `${b} − ${a} = ${result}`, 'subtract');
+    burstSparkles(cx, cy + target.offsetHeight / 2);
+    dragged.classList.add('merging-out');
+    target.classList.add('merging-out');
+    setTimeout(() => {
+      removeBlock(dragged);
+      removeBlock(target);
+      if (result === 0) {
+        sfx.zero();
+        showFloater({ x: cx, y: cy - 30 }, t('all_gone'), 'zero');
+        for (let i = 0; i < 14; i++) burstSparkles(cx + (Math.random()-.5)*40, cy + (Math.random()-.5)*40);
+      } else {
+        const newBlock = createBlock(result, cx, { spawnAnim: false });
+        newBlock.classList.add('merged-in');
+        setTimeout(() => newBlock.classList.remove('merged-in'), 600);
+      }
+    }, 220);
+  }
+
+  // ============================================================
+  // ░  MULTIPLY  ░
+  // ============================================================
+  function tryMultiply(dragged, target) {
+    const a = parseInt(dragged.dataset.value);
+    const b = parseInt(target.dataset.value);
+    const product = a * b;
+    if (product > MAX_VALUE) return rejectDrag(dragged, `${a}×${b} ${t('too_big')}`, 'subtract');
+    const { cx, cy } = centerOf(target);
+    sfx.multiply();
+    showFloater({ x: cx, y: cy }, `${a} × ${b} = ${product}`, 'multiply');
+    showArrayPreview(cx, cy + target.offsetHeight / 2, a, b);
+
+    dragged.classList.add('merging-out');
+    target.classList.add('merging-out');
+
+    setTimeout(() => {
+      removeBlock(dragged);
+      removeBlock(target);
+      // Wait a beat so the array animation reads as the cause of the result
+      setTimeout(() => {
+        burstSparkles(cx, cy + 20);
+        const newBlock = createBlock(product, cx, { spawnAnim: false });
+        newBlock.classList.add('merged-in');
+        setTimeout(() => newBlock.classList.remove('merged-in'), 600);
+      }, 480);
+    }, 220);
+  }
+
+  /** Briefly flash an a×b grid of dots to visualize multiplication. */
+  function showArrayPreview(cx, cy, rows, cols) {
+    if (rows * cols > MAX_ARRAY_DOTS) {
+      // Too many — just throw a sparkle storm instead of a giant grid
+      for (let i = 0; i < 24; i++) {
+        burstSparkles(cx + (Math.random()-.5)*60, cy + (Math.random()-.5)*40);
+      }
+      return;
+    }
+    const wrap = document.createElement('div');
+    wrap.className = 'array-preview';
+    wrap.style.left = cx + 'px';
+    wrap.style.top = cy + 'px';
+    wrap.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
+    wrap.style.gridTemplateRows = `repeat(${rows}, 1fr)`;
+    for (let i = 0; i < rows * cols; i++) {
+      const dot = document.createElement('div');
+      dot.className = 'array-dot';
+      dot.style.animationDelay = (i * 12) + 'ms';
+      wrap.appendChild(dot);
+    }
+    stage.appendChild(wrap);
+    setTimeout(() => wrap.remove(), 1050);
+  }
+
+  // ============================================================
+  // ░  DIVIDE  ░
+  // ============================================================
+  function tryDivide(dragged, target) {
+    const a = parseInt(dragged.dataset.value);   // divisor (dragged)
+    const b = parseInt(target.dataset.value);    // dividend (target)
+    if (a <= 0 || a > b) return rejectDrag(dragged, t('cant_div', { a, b }), 'subtract');
+
+    const quotient = Math.floor(b / a);
+    const remainder = b - (a * quotient);
+    const { cx, cy } = centerOf(target);
+
+    sfx.divide(quotient);
+    const eqText = remainder === 0
+      ? `${b} ÷ ${a} = ${quotient}`
+      : `${b} ÷ ${a} = ${quotient} ${t('remainder')} ${remainder}`;
+    showFloater({ x: cx, y: cy }, eqText, 'divide');
+    burstSparkles(cx, cy + target.offsetHeight / 2);
+
+    dragged.classList.add('merging-out');
+    target.classList.add('merging-out');
+
+    setTimeout(() => {
+      removeBlock(dragged);
+      removeBlock(target);
+      const stageRect = stage.getBoundingClientRect();
+
+      // If the quotient is small, spread that many copies of `a` across the stage.
+      // Otherwise show ONE block of value `quotient` (still teaching, just not flooding).
+      if (quotient <= MAX_DIVIDE_VIS) {
+        const aWide = a >= 1000 ? 100 : a >= 100 ? 90 : a >= 10 ? 75 : 45;
+        const totalWidth = quotient * aWide + (remainder > 0 ? aWide : 0);
+        const startX = Math.max(40, Math.min(stageRect.width - totalWidth - 40, cx - totalWidth/2));
+        for (let i = 0; i < quotient; i++) {
+          const x = startX + i * aWide + aWide/2;
+          const blk = createBlock(a, x, { spawnAnim: false });
+          blk.classList.add('merged-in');
+          // Tiny stagger so they appear sequentially
+          blk.style.animationDelay = (i * 70) + 'ms';
+          setTimeout(() => blk.classList.remove('merged-in'), 600 + i * 70);
+        }
+        if (remainder > 0) {
+          const x = startX + quotient * aWide + aWide/2;
+          const rem = createBlock(remainder, x, { spawnAnim: false, remainder: true });
+          rem.classList.add('merged-in');
+          rem.style.animationDelay = (quotient * 70 + 100) + 'ms';
+          setTimeout(() => rem.classList.remove('merged-in'), 600 + quotient * 70 + 100);
+        }
+      } else {
+        // Too many to visualize as separate blocks — show quotient + remainder
+        const q = createBlock(quotient, cx - 60, { spawnAnim: false });
+        q.classList.add('merged-in');
+        setTimeout(() => q.classList.remove('merged-in'), 600);
+        if (remainder > 0) {
+          const rem = createBlock(remainder, cx + 60, { spawnAnim: false, remainder: true });
+          rem.classList.add('merged-in');
+          setTimeout(() => rem.classList.remove('merged-in'), 600);
+        }
+      }
+    }, 220);
+  }
+
+  // ============================================================
+  // ░  SPLIT (double-tap)  ░
+  // ============================================================
+  function trySplit(el) {
+    const v = parseInt(el.dataset.value);
+    const result = currentSplit(v);
+    if (!result) {
+      sfx.reject();
+      el.classList.add('reject');
+      setTimeout(() => el.classList.remove('reject'), 420);
+      showFloater(el, t('cant_split'), 'subtract');
+      return;
+    }
+    const [a, b] = result;
+    if (a < 1 || b < 1 || a + b !== v) { console.warn('Invalid split', a, b, 'for', v); return; }
+    const { cx, cy } = centerOf(el);
+    sfx.split();
+    showFloater({ x: cx, y: cy }, `${v} = ${a} + ${b}`, 'split');
+    burstSparkles(cx, cy + el.offsetHeight / 2);
+    el.classList.add('splitting');
+    setTimeout(() => {
+      removeBlock(el);
+      const stageRect = stage.getBoundingClientRect();
+      const aWide = a >= 1000 ? 70 : a >= 10 ? 60 : 30;
+      const bWide = b >= 1000 ? 70 : b >= 10 ? 60 : 30;
+      const offset = aWide + bWide + 10;
+      const left  = createBlock(a, Math.max(40, cx - offset/2), { spawnAnim: false });
+      const right = createBlock(b, Math.min(stageRect.width - 40, cx + offset/2), { spawnAnim: false });
+      left.classList.add('merged-in'); right.classList.add('merged-in');
+      setTimeout(() => { left.classList.remove('merged-in'); right.classList.remove('merged-in'); }, 600);
+    }, 250);
+  }
+
+  // ============================================================
+  // ░  HELPERS  ░
+  // ============================================================
+  function rejectDrag(dragged, msg, kind) {
+    sfx.reject();
+    dragged.classList.add('reject');
+    setTimeout(() => dragged.classList.remove('reject'), 420);
+    showFloater(dragged, msg, kind);
+    snapToFloor(dragged);
+  }
+  function centerOf(el) {
+    const r = el.getBoundingClientRect();
+    const sr = stage.getBoundingClientRect();
+    return { cx: r.left + r.width / 2 - sr.left, cy: r.top - sr.top };
+  }
+  function showFloater(anchor, text, kind) {
+    const div = document.createElement('div');
+    div.className = 'equation' + (kind ? ' ' + kind : '');
+    div.textContent = text;
+    let x, y;
+    if (anchor instanceof HTMLElement) {
+      const { cx, cy } = centerOf(anchor);
+      x = cx; y = cy;
+    } else { x = anchor.x; y = anchor.y; }
+    div.style.left = x + 'px';
+    div.style.top = y + 'px';
+    stage.appendChild(div);
+    setTimeout(() => div.remove(), 1350);
+  }
+  function burstSparkles(cx, cy) {
+    for (let i = 0; i < 10; i++) {
+      const s = document.createElement('div');
+      s.className = 'sparkle';
+      const angle = (i / 10) * Math.PI * 2 + Math.random() * 0.5;
+      const dist = 50 + Math.random() * 40;
+      s.style.left = (cx - 7) + 'px';
+      s.style.top = (cy - 7) + 'px';
+      s.style.setProperty('--dx', (Math.cos(angle) * dist) + 'px');
+      s.style.setProperty('--dy', (Math.sin(angle) * dist) + 'px');
+      stage.appendChild(s);
+      setTimeout(() => s.remove(), 950);
+    }
+  }
+
+  // ============================================================
+  // ░  WIRE UP UI  ░
+  // ============================================================
+  document.getElementById('spawn1').addEventListener('click',    () => { sfx.spawn();    createBlock(1); });
+  document.getElementById('spawn10').addEventListener('click',   () => { sfx.spawn10();  createBlock(10); });
+  document.getElementById('spawn100').addEventListener('click',  () => { sfx.spawn100(); createBlock(100); });
+  document.getElementById('spawn1000').addEventListener('click', () => { sfx.spawn1000(); createBlock(1000); });
+  document.getElementById('clearBtn').addEventListener('click', () => {
+    blocks.slice().forEach(b => {
+      b.classList.add('merging-out');
+      setTimeout(() => removeBlock(b), 200);
+    });
+  });
+  document.querySelectorAll('.mode-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      mode = btn.dataset.mode;
+      document.body.dataset.mode = mode;
+      document.querySelectorAll('.mode-btn').forEach(b => b.classList.toggle('active', b === btn));
+      refreshHint();
+      const modeFreq = { add: 660, subtract: 440, multiply: 784, divide: 392 };
+      tone(modeFreq[mode] || 660, .08, 'triangle', .15);
+    });
+  });
+  document.getElementById('langSelect').addEventListener('change', (e) => {
+    applyLang(e.target.value);
+    tone(700, .08, 'triangle', .15);
+  });
+
+  // ============================================================
+  // ░  INIT  ░
+  // ============================================================
+  applyLang('en');
+  requestAnimationFrame(() => {
+    setTimeout(() => createBlock(3), 100);
+    setTimeout(() => createBlock(4), 230);
+    setTimeout(() => createBlock(12), 360);
+    setTimeout(() => createBlock(2), 490);
+  });
+  window.addEventListener('resize', () => {
+    const stageRect = stage.getBoundingClientRect();
+    blocks.forEach(b => {
+      const w = b.offsetWidth;
+      let left = parseFloat(b.style.left) || 0;
+      left = Math.max(8, Math.min(stageRect.width - w - 8, left));
+      b.style.left = left + 'px';
+    });
+  });
+</script>
+</body>
+</html>
